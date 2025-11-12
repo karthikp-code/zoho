@@ -1,0 +1,111 @@
+openapi: 3.0.1
+info:
+  title: Zoho Ticket Middleware API
+  description: >
+    API to raise tickets via middleware. - Orchestrate Chat will only ask for
+    `content`. - Other fields (`priority`, `status`, etc.) are always set to
+    defaults automatically. - AuthToken is hardcoded in middleware, so no
+    connection is needed.
+  version: 1.0.0
+  x-ibm-name: zoho-raise-ticket
+servers:
+  - url: https://mqhm181l-8007.inc1.devtunnels.ms
+paths:
+  /middleware/raise_ticket:
+    post:
+      summary: Raise a ticket
+      description: >
+        Raise a ticket through middleware.   Orchestrate will only prompt the
+        user for the `content` field.   All other fields will use defaults and
+        not be prompted.
+      operationId: raiseTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  description: The reason/content for raising the ticket.
+                priority:
+                  type: string
+                  description: Default ticket priority
+                  default: High
+                status:
+                  type: string
+                  description: Default ticket status
+                  default: Open
+                category:
+                  type: string
+                  description: Default ticket category
+                  default: General
+              required:
+                - content
+              example:
+                content: Laptop not working
+                priority: High
+                status: Open
+                category: General
+      responses:
+        '200':
+          description: Ticket created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  ticketId:
+                    type: string
+                    example: TICKET-1234
+        '400':
+          description: Bad request
+        '500':
+          description: Internal server error
+x-ibm-configuration:
+  type: rest
+  phase: realized
+  enforced: true
+  testable: true
+  gateway: datapower-api-gateway
+  cors:
+    enabled: true
+    policy:
+      - allow-credentials: true
+        allow-origin:
+          - '*'
+  assembly:
+    execute:
+      - invoke:
+          title: invoke
+          version: 2.0.0
+          verb: keep
+          target-url: $(target-url)
+          follow-redirects: false
+          timeout: 60
+          parameter-control:
+            type: allowlist
+            values: []
+          header-control:
+            type: blocklist
+            values: []
+          inject-proxy-headers: true
+          chunked-uploads: true
+          persistent-connection: true
+  properties:
+    target-url:
+      value: https://mqhm181l-8007.inc1.devtunnels.ms/middleware/raise_ticket
+      description: The URL of the target service
+      encoded: false
+  activity-log:
+    enabled: true
+    success-content: activity
+    error-content: payload
+  application-authentication:
+    certificate: false
+components:
+  securitySchemes: {}
